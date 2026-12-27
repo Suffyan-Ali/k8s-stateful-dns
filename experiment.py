@@ -1,17 +1,23 @@
 """Prove stable network identity after replacement."""
 
-RULE = "The governing Service is headless and matches the StatefulSet serviceName."
+RULE = "The headless Service matches the StatefulSet and every mounted volume has a source."
 
 
 def contract(m):
+    template = m["StatefulSet/cache"]["spec"]["template"]["spec"]
+    volumes = {v["name"]: v for v in template.get("volumes", [])}
+    mounts = template["containers"][0].get("volumeMounts", [])
     return (
-        m["StatefulSet/cache"]["spec"]["serviceName"] == "members"
+        any(v["name"] == "work" and v["mountPath"] == "/work" for v in mounts)
+        and "emptyDir" in volumes.get("work", {})
+        and all(v["name"] in volumes for v in mounts)
+        and m["StatefulSet/cache"]["spec"]["serviceName"] == "members"
         and m["Service/members"]["spec"]["clusterIP"] == "None"
     )
 
 
 def regress(m):
-    m["StatefulSet/cache"]["spec"]["serviceName"] = "unknown"
+    m["StatefulSet/cache"]["spec"]["template"]["spec"].pop("volumes", None)
 
 
 def run(l, check):

@@ -67,6 +67,9 @@ spec:
             path: /
             port: 8080
           periodSeconds: 2
+      volumes:
+      - name: work
+        emptyDir: {}
   serviceName: members
 ---
 apiVersion: v1

@@ -20,7 +20,7 @@ flowchart TD
 ## Read the implementation
 
 - [lab.yaml](lab.yaml) defines `Service/members`, `StatefulSet/cache`, `Pod/client`.
-- [experiment.py](experiment.py) contains the live assertions and a deliberately broken in-memory example. **The governing Service is headless and matches the StatefulSet serviceName.**
+- [experiment.py](experiment.py) contains the live assertions and a deliberately broken in-memory example. **The headless Service matches the StatefulSet and every mounted volume has a source.**
 - [lab.py](lab.py) manages the isolated namespace, limits the wait time and stops on errors.
 
 ## 1. Run the offline test
@@ -70,6 +70,10 @@ kubectl --context kind-suffyan-labs -n sa-stateful-dns exec client -- nslookup c
 The reconstructed Pod returns cache-0 under the original name. The IP may change or be reused. The headless Service does not translate port 80 for these direct requests.
 
 **If the result differs.** Check the namespace, cluster.local suffix and member readiness. DNS may cache a temporary negative response. Run `python3 lab.py inspect` for workload status and recent events. Keep the failing namespace until you have captured the relevant observations.
+
+## A failure to reproduce offline
+
+A StatefulSet can pass a structural schema check but fail API validation when a container references a volume that the Pod template does not define. The web server writes its hostname into `/work/index.html`, so the template supplies a writable `emptyDir` named `work` under `spec.template.spec.volumes`. The offline test removes that volume in memory and checks that the manifest is rejected. Each replacement regenerates the file. The ordinal supplies the stable name.
 
 ## Design review
 
